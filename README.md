@@ -98,6 +98,6 @@ Verified successful SSHv2 authentication to `SW-HQ` (`10.10.1.34`) and `SW-BRANC
 ---
 
 ## Author
-**[Your Full Name]**
+**Kabirudevalzah Koharu**
 * Computer Engineering Undergraduate | Cisco Certified Support Technician (CCST) Networking
 * Focus Areas: Network Engineering, NOC Operations, & Network Security
