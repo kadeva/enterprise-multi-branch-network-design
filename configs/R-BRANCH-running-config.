@@ -1,0 +1,112 @@
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname R-BRANCH
+!
+!
+!
+enable secret 5 $1$mERr$RgsXWOQ8SksRocjf.0/xU1
+!
+!
+ip dhcp excluded-address 10.10.0.193 10.10.0.200
+!
+ip dhcp pool POOL_BRANCH_STAFF
+ network 10.10.0.192 255.255.255.192
+ default-router 10.10.0.193
+ dns-server 198.51.100.2
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+username netadmin privilege 15 secret 5 $1$mERr$MljfQieuyfB43BydPg0xn1
+!
+!
+license udi pid CISCO2911/K9 sn FTX1524351N-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 1
+no ip domain-lookup
+ip domain-name enterprise.local
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0
+ description WAN_P2P_TO_R-HQ
+ ip address 10.10.1.50 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description LAN_BRANCH_VLAN40
+ ip address 10.10.0.193 255.255.255.192
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ no ip address
+ duplex auto
+ speed auto
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 1
+ router-id 2.2.2.2
+ log-adjacency-changes
+ passive-interface default
+ no passive-interface GigabitEthernet0/0
+ network 10.10.0.192 0.0.0.63 area 0
+ network 10.10.1.48 0.0.0.3 area 0
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+!
+banner motd # Authorized Access Only - Branch Router #
+!
+!
+!
+!
+line con 0
+ logging synchronous
+ login local
+!
+line aux 0
+!
+line vty 0 4
+ login local
+ transport input ssh
+line vty 5 15
+ login local
+ transport input ssh
+!
+!
+!
+end
+
