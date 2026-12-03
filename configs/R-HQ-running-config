@@ -1,0 +1,177 @@
+!
+version 15.1
+no service timestamps log datetime msec
+no service timestamps debug datetime msec
+service password-encryption
+!
+hostname R-HQ
+!
+!
+!
+enable secret 5 $1$mERr$RgsXWOQ8SksRocjf.0/xU1
+!
+!
+ip dhcp excluded-address 10.10.1.1 10.10.1.15
+ip dhcp excluded-address 10.10.0.1 10.10.0.10
+ip dhcp excluded-address 10.10.0.129 10.10.0.135
+!
+ip dhcp pool POOL_VLAN10_IT
+ network 10.10.1.0 255.255.255.224
+ default-router 10.10.1.1
+ dns-server 198.51.100.2
+ip dhcp pool POOL_VLAN20_STAFF
+ network 10.10.0.0 255.255.255.128
+ default-router 10.10.0.1
+ dns-server 198.51.100.2
+ip dhcp pool POOL_VLAN30_GUEST
+ network 10.10.0.128 255.255.255.192
+ default-router 10.10.0.129
+ dns-server 198.51.100.2
+!
+!
+!
+ip cef
+no ipv6 cef
+!
+!
+!
+username netadmin privilege 15 secret 5 $1$mERr$MljfQieuyfB43BydPg0xn1
+!
+!
+license udi pid CISCO2911/K9 sn FTX1524OY14-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 1
+no ip domain-lookup
+ip domain-name enterprise.local
+!
+!
+spanning-tree mode pvst
+!
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0
+ description WAN_TO_ISP
+ ip address 203.0.113.2 255.255.255.252
+ ip nat outside
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description TRUNK_TO_SW-HQ
+ no ip address
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1.10
+ description GW_VLAN10_IT_ADMIN
+ encapsulation dot1Q 10
+ ip address 10.10.1.1 255.255.255.224
+ ip nat inside
+!
+interface GigabitEthernet0/1.20
+ description GW_VLAN20_CORP_STAFF
+ encapsulation dot1Q 20
+ ip address 10.10.0.1 255.255.255.128
+ ip nat inside
+!
+interface GigabitEthernet0/1.30
+ description GW_VLAN30_GUEST_WIFI
+ encapsulation dot1Q 30
+ ip address 10.10.0.129 255.255.255.192
+ ip nat inside
+ ip access-group ACL_GUEST_IN in
+!
+interface GigabitEthernet0/1.99
+ description GW_VLAN99_MGMT
+ encapsulation dot1Q 99
+ ip address 10.10.1.33 255.255.255.240
+ ip nat inside
+!
+interface GigabitEthernet0/1.999
+ description NATIVE_VLAN_BLACKHOLE
+ encapsulation dot1Q 999 native
+ no ip address
+!
+interface GigabitEthernet0/2
+ description WAN_P2P_TO_R-BRANCH
+ ip address 10.10.1.49 255.255.255.252
+ ip nat inside
+ duplex auto
+ speed auto
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 1
+ router-id 1.1.1.1
+ log-adjacency-changes
+ passive-interface default
+ no passive-interface GigabitEthernet0/2
+ network 10.10.0.0 0.0.0.127 area 0
+ network 10.10.0.128 0.0.0.63 area 0
+ network 10.10.1.0 0.0.0.31 area 0
+ network 10.10.1.32 0.0.0.15 area 0
+ network 10.10.1.48 0.0.0.3 area 0
+ default-information originate
+!
+ip nat inside source list ACL_NAT_INSIDE interface GigabitEthernet0/0 overload
+ip classless
+ip route 0.0.0.0 0.0.0.0 203.0.113.1 
+!
+ip flow-export version 9
+!
+!
+ip access-list extended ACL_GUEST_IN
+ remark Allow DHCP Discovery and Renewal
+ permit udp any any eq bootps
+ remark Block Guest SSH to its own Gateway
+ deny tcp 10.10.0.128 0.0.0.63 host 10.10.0.129 eq 22
+ remark Block Guest to VLAN 10 IT/Admin & Servers
+ deny ip 10.10.0.128 0.0.0.63 10.10.1.0 0.0.0.31
+ remark Block Guest to VLAN 20 HQ Staff
+ deny ip 10.10.0.128 0.0.0.63 10.10.0.0 0.0.0.127
+ remark Block Guest to VLAN 40 Branch LAN
+ deny ip 10.10.0.128 0.0.0.63 10.10.0.192 0.0.0.63
+ remark Block Guest to VLAN 99 Management & WAN P2P
+ deny ip 10.10.0.128 0.0.0.63 10.10.1.32 0.0.0.31
+ remark Permit All Other Traffic (Internet/Public DNS/Web)
+ permit ip 10.10.0.128 0.0.0.63 any
+ip access-list standard ACL_NAT_INSIDE
+ permit 10.10.0.0 0.0.1.255
+!
+banner motd # Authorized Access Only - HQ Edge Router #
+!
+!
+!
+!
+line con 0
+ logging synchronous
+ login local
+!
+line aux 0
+!
+line vty 0 4
+ login local
+ transport input ssh
+line vty 5 15
+ login local
+ transport input ssh
+!
+!
+!
+end
+
